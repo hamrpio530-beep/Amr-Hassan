@@ -8,6 +8,7 @@
   <meta name="description" content="رفيق المذاكرة - Dr. Amr Hassan: تنظيم خطط المذاكرة وجداول الامتحانات، قراءة ملفات PDF، والحل بالذكاء الاصطناعي." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
   <title>رفيق المذاكرة - Dr. Amr Hassan</title>
   <!-- خط Cairo العربي الحديث -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -214,7 +215,7 @@
     let __lastPdfSelectionText = '';
     let tempLessonPdfFiles = [];
     let tempLibraryPdfFile = null;
-    let tempAiImage = null; // { base64, mimeType, previewUrl }
+    let tempAiImage = null;
     const LOCAL_GLOSSARY = {
       'algorithm': 'خوارزمية: خطوات منطقية متسلسلة لحل مشكلة أو تنفيذ عملية.',
       'database': 'قاعدة بيانات: مجموعة منظمة من البيانات يسهل تخزينها والوصول إليها.',
@@ -318,7 +319,7 @@
       });
     }
 
-    // ========== استدعاء Gemini API مع Retry تلقائي ودعم الصور ==========
+    // ========== استدعاء Gemini API ==========
     async function callGeminiInline(systemPrompt, userPrompt, imageObj = null, retries = 2) {
       const apiKey = "";
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
@@ -405,7 +406,6 @@
           </div>
         </div>
 
-        <!-- رفع جدول الامتحانات بالكامل بالذكاء الاصطناعي -->
         <div class="bg-gradient-to-l from-indigo-50 to-white rounded-2xl p-5 border border-indigo-200 shadow-sm space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -488,7 +488,6 @@
       `;
     }
 
-    // ========== استخراج جدول الامتحانات من الصورة بالذكاء الاصطناعي ==========
     async function handleExamScheduleUpload(input) {
       const file = input.files?.[0];
       if (!file) return;
@@ -573,7 +572,6 @@
       showToast('تم حذف المادة');
     }
 
-    function updateDailyHours(val) { state.dailyHours = Number(val); saveState(); renderDashboard(); }
     function openSubjectMaterials(id) { state.selectedMaterialSubjectId = id; switchTab('materials'); }
     function openSubjectQuiz(id) { state.selectedQuizSubjectId = id; switchTab('quiz'); }
 
@@ -776,11 +774,7 @@
       reader.onload = (e) => {
         const dataUrl = e.target.result;
         const base64 = dataUrl.split(',')[1];
-        tempAiImage = {
-          base64,
-          mimeType: file.type || 'image/jpeg',
-          previewUrl: dataUrl
-        };
+        tempAiImage = { base64, mimeType: file.type || 'image/jpeg', previewUrl: dataUrl };
         const preview = document.getElementById('ai-image-preview');
         const container = document.getElementById('ai-image-preview-container');
         if (preview && container) {
@@ -875,7 +869,6 @@
       showToast('تم مسح سجل الحلول السابقة');
     }
 
-    // ========== فتح قائمة اختيار مصدر الصورة (كاميرا أو معرض) ==========
     function openImageSourceSheet() {
       document.getElementById('camera-fallback-hint')?.classList.add('hidden');
       document.getElementById('camera-native-fallback-btn')?.classList.add('hidden');
@@ -895,7 +888,6 @@
       document.getElementById('ai-gallery-input')?.click();
     }
 
-    // ========== فتح الكاميرا مباشرة داخل التطبيق ==========
     let activeCameraStream = null;
 
     async function openAiCameraModal() {
@@ -1218,59 +1210,7 @@
     // ========== تشغيل التطبيق ودعم التثبيت (PWA) ==========
     let deferredInstallPrompt = null;
 
-    function createPngIconDataUrl(size) {
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return '';
-
-      const radius = Math.round(size * 0.2);
-      ctx.fillStyle = '#312e81';
-      ctx.beginPath();
-      ctx.roundRect(0, 0, size, size, radius);
-      ctx.fill();
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(size * 0.5, size * 0.5, size * 0.34, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `bold ${Math.round(size * 0.34)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('A', size * 0.5, size * 0.52);
-
-      return canvas.toDataURL('image/png');
-    }
-
     function setupPwaSupport() {
-      const icon192 = createPngIconDataUrl(192);
-      const icon512 = createPngIconDataUrl(512);
-      const icons = [];
-      if (icon192) icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' });
-      if (icon512) icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
-
-      const manifest = {
-        name: 'رفيق المذاكرة - Dr. Amr Hassan',
-        short_name: 'رفيق المذاكرة',
-        description: 'رفيق المذاكرة - Dr. Amr Hassan: تنظيم خطط المذاكرة وجداول الامتحانات، قراءة ملفات PDF، والحل بالذكاء الاصطناعي.',
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        background_color: '#f8fafc',
-        theme_color: '#312e81',
-        dir: 'rtl',
-        lang: 'ar',
-        icons
-      };
-      const existingLink = document.querySelector('link[rel="manifest"]');
-      if (existingLink) existingLink.remove();
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
-      document.head.appendChild(link);
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
@@ -1296,3 +1236,4 @@
   </script>
 </body>
 </html>
+
