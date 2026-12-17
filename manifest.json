@@ -1,0 +1,29 @@
+{
+"id": "/Amr-Hassan/",
+"name": "رفيق المذاكرة - Dr. Amr Hassan",
+"short_name": "رفيق المذاكرة",
+"description": "رفيق المذاكرة - Dr. Amr Hassan: تنظيم خطط المذاكرة وجداول الامتحانات، قراءة ملفات PDF، والحل بالذكاء الاصطناعي.",
+"start_url": "/Amr-Hassan/",
+"scope": "/Amr-Hassan/",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#f8fafc",
+"theme_color": "#312e81",
+"dir": "rtl",
+"lang": "ar",
+"categories": ["education", "productivity"],
+"icons": [
+{
+"src": "https://hamrpio530-beep.github.io/Amr-Hassan/icon-192.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "https://hamrpio530-beep.github.io/Amr-Hassan/icon-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
+}
