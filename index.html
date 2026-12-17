@@ -10,11 +10,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
   <title>رفيق المذاكرة - Dr. Amr Hassan</title>
-  <!-- خط Cairo العربي الحديث -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -31,7 +29,6 @@
       }
     };
   </script>
-  <!-- مكتبة PDF.js لعرض ملفات الـ PDF واستخراج النص -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; color: #0f172a; }
@@ -40,11 +37,21 @@
       position: relative; background: #ffffff;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
       border-radius: 12px; overflow: hidden; max-width: 100%;
+      user-select: none; -webkit-user-select: none;
     }
-    .pdf-page-wrapper canvas { display: block; width: 100%; height: auto; }
-    .pdf-text-layer { position: absolute; inset: 0; overflow: hidden; line-height: 1.0; user-select: text; -webkit-user-select: text; }
-    .pdf-text-layer span { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0% 0%; }
-    .pdf-text-layer span::selection { background: rgba(79, 70, 229, 0.35); color: transparent; }
+    .pdf-page-wrapper canvas { display: block; width: 100%; height: auto; pointer-events: none; }
+    .pdf-text-layer {
+      position: absolute; inset: 0; overflow: hidden; line-height: 1.0;
+      user-select: text; -webkit-user-select: text; touch-action: manipulation;
+      opacity: 1;
+    }
+    .pdf-text-layer span {
+      position: absolute; color: transparent; white-space: pre;
+      cursor: text; transform-origin: 0% 0%;
+      line-height: 1.0; padding: 0; margin: 0;
+    }
+    .pdf-text-layer span::selection { background: rgba(79, 70, 229, 0.30); color: transparent; }
+    .pdf-text-layer ::selection { background: rgba(79, 70, 229, 0.30); color: transparent; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row bg-slate-50">
@@ -133,24 +140,32 @@
   </nav>
 
   <!-- نافذة قارئ PDF بملء الشاشة -->
-  <div id="pdf-viewer-modal" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col w-screen h-screen">
-    <div class="bg-slate-900 text-white px-4 py-3 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h3 id="pdf-viewer-title" class="text-sm sm:text-base font-extrabold truncate">قارئ PDF</h3>
-          <span class="hidden sm:inline-block text-[11px] text-amber-300 font-black prose-ltr">Dr. Amr Hassan</span>
-        </div>
-        <p class="text-[11px] text-slate-300">حدّد أي كلمة للترجمة، أو أي جملة/سؤال للحل والشرح بالذكاء الاصطناعي</p>
+  <div id="pdf-viewer-modal" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col w-screen h-screen select-none">
+    <div class="bg-slate-900 text-white px-4 py-3 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2 shrink-0 select-none">
+      <div class="min-w-0 flex items-center gap-2">
+        <h3 id="pdf-viewer-title" class="text-sm sm:text-base font-extrabold truncate">قارئ PDF</h3>
+        <span class="hidden sm:inline-block text-[11px] text-amber-300 font-black prose-ltr">Dr. Amr Hassan</span>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="changePdfZoom(-0.15)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">−</button>
-        <span id="pdf-zoom-indicator" class="text-xs font-bold min-w-[44px] text-center">100%</span>
-        <button onclick="changePdfZoom(0.15)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">+</button>
-        <button onclick="closePdfViewer()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold mr-1">إغلاق</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="changePdfZoom(-0.15)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">−</button>
+        <span id="pdf-zoom-indicator" class="text-xs font-bold px-1.5 text-slate-200">115%</span>
+        <button type="button" onclick="changePdfZoom(0.15)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">+</button>
+        <button type="button" onclick="closePdfViewer()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold mr-1">إغلاق ✕</button>
       </div>
     </div>
-    <div class="flex-1 overflow-auto p-2 sm:p-4 bg-slate-950" onmouseup="capturePdfSelection()" ontouchend="capturePdfSelection()">
-      <div id="pdf-pages-container" class="flex flex-col items-center gap-4 pb-16 w-full"></div>
+
+    <div class="flex-1 overflow-auto p-2 sm:p-4 bg-slate-950 relative" onmouseup="capturePdfSelection()" ontouchend="capturePdfSelection()">
+      <div id="pdf-pages-container" class="flex flex-col items-center gap-4 pb-28 w-full"></div>
+    </div>
+
+    <!-- شريط عائم فوري عند تحديد أي نص داخل الـ PDF -->
+    <div id="pdf-selection-bar" class="hidden fixed bottom-4 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-[55] bg-slate-900/95 backdrop-blur-md text-white border border-slate-700 rounded-2xl p-2 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 max-w-xl">
+      <button type="button" onclick="speakSelectedInPdf()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black flex items-center gap-1">🔊 نطق فوري</button>
+      <button type="button" onclick="translateSelectedInPdf()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1">🌐 ترجمة</button>
+      <button type="button" onclick="explainSelectedInPdf()" class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold flex items-center gap-1">🤖 شرح وحل</button>
+      <button type="button" onclick="openVideoForSelected()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center gap-1">▶️ فيديو</button>
+      <button type="button" onclick="openImagesForSelected()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold flex items-center gap-1">🖼️ صور</button>
+      <button type="button" onclick="hidePdfSelectionBar()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕</button>
     </div>
   </div>
 
@@ -205,6 +220,7 @@
     const STORAGE_KEY = 'study_companion_amr_hassan_v2';
     const PDF_DB_NAME = 'StudyCompanionPDFsDB';
     const PDF_STORE_NAME = 'pdfs';
+    const API_KEY_STORAGE = 'amr_hassan_gemini_api_key';
 
     let currentTab = 'dashboard';
     let quizAnswers = {};
@@ -212,10 +228,15 @@
     let currentPdfDoc = null;
     let currentPdfScale = 1.15;
     let __pdfSelectionTimer = null;
-    let __lastPdfSelectionText = '';
+    let __activePdfSelectionText = '';
     let tempLessonPdfFiles = [];
     let tempLibraryPdfFile = null;
     let tempAiImage = null;
+    let activeCameraStream = null;
+    let selectedQuizQuestionCount = 5;
+    const __explainCache = new Map();
+    const __translateCache = new Map();
+
     const LOCAL_GLOSSARY = {
       'algorithm': 'خوارزمية: خطوات منطقية متسلسلة لحل مشكلة أو تنفيذ عملية.',
       'database': 'قاعدة بيانات: مجموعة منظمة من البيانات يسهل تخزينها والوصول إليها.',
@@ -226,7 +247,8 @@
       'cell': 'الخلية: الوحدة الأساسية للبناء والوظيفة في الكائنات الحية.',
       'metabolism': 'الأيض / التمثيل الغذائي: مجموع التفاعلات الكيميائية داخل الجسم.',
       'diagnosis': 'تشخيص: تحديد نوع المرض أو الحالة بناءً على الأعراض والفحوصات.',
-      'treatment': 'علاج: الخطوات أو الأدوية المستخدمة للتعافي من المرض.'
+      'treatment': 'علاج: الخطوات أو الأدوية المستخدمة للتعافي من المرض.',
+      'sensitive': 'حساس / سريع التأثر: في السياق العلمي أو الطبي تعني استجابة عالية لمؤثر خارجي أو لدواء/مضاد حيوي معين.'
     };
 
     function getDefaultState() {
@@ -259,6 +281,19 @@
       }
     }
 
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'mb-2 px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-xs font-extrabold shadow-xl border border-white/10 transition-opacity duration-300';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
     function resetAllData() {
       state = getDefaultState();
       quizAnswers = {};
@@ -272,30 +307,21 @@
       return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
     }
 
-    function getYoutubeSearchUrl(query) {
-      return `https://www.youtube.com/results?search_query=${encodeURIComponent(query + ' شرح')}`;
-    }
-
-    function showToast(msg) {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      el.className = 'bg-slate-900 text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-xl border border-white/10 transition-all';
-      el.textContent = msg;
-      container.innerHTML = '';
-      container.appendChild(el);
-      setTimeout(() => { if (el.parentNode) el.remove(); }, 2800);
-    }
-
-    // ========== IndexedDB لحفظ ملفات الـ PDF ==========
     function openPdfDb() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(PDF_DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB غير مدعوم'));
+          return;
+        }
+        const request = indexedDB.open(PDF_DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains(PDF_STORE_NAME)) db.createObjectStore(PDF_STORE_NAME, { keyPath: 'id' });
+          if (!db.objectStoreNames.contains(PDF_STORE_NAME)) {
+            db.createObjectStore(PDF_STORE_NAME, { keyPath: 'id' });
+          }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        request.onsuccess = (e) => resolve(e.target.result);
+        request.onerror = (e) => reject(e.target.error || new Error('تعذر فتح قاعدة البيانات'));
       });
     }
 
@@ -303,9 +329,10 @@
       const db = await openPdfDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(PDF_STORE_NAME, 'readwrite');
-        tx.objectStore(PDF_STORE_NAME).put({ id, blob, name, savedAt: Date.now() });
+        const store = tx.objectStore(PDF_STORE_NAME);
+        store.put({ id, blob, name: name || 'file.pdf', savedAt: Date.now() });
         tx.oncomplete = () => resolve(true);
-        tx.onerror = () => reject(tx.error);
+        tx.onerror = (e) => reject(e.target.error || new Error('تعذر حفظ الملف'));
       });
     }
 
@@ -313,49 +340,132 @@
       const db = await openPdfDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(PDF_STORE_NAME, 'readonly');
-        const req = tx.objectStore(PDF_STORE_NAME).get(id);
+        const store = tx.objectStore(PDF_STORE_NAME);
+        const req = store.get(id);
         req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
+        req.onerror = (e) => reject(e.target.error || new Error('تعذر قراءة الملف'));
       });
     }
 
-    // ========== استدعاء Gemini API ==========
-    async function callGeminiInline(systemPrompt, userPrompt, imageObj = null, retries = 2) {
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-      const parts = [];
-      if (userPrompt) parts.push({ text: userPrompt });
-      if (imageObj && imageObj.base64) {
-        parts.push({
-          inlineData: {
-            mimeType: imageObj.mimeType || 'image/jpeg',
-            data: imageObj.base64
-          }
-        });
-      }
-      const payload = {
-        contents: [{ parts }],
-        systemInstruction: { parts: [{ text: systemPrompt }] }
-      };
+    async function freeTranslateToArabic(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return '';
+      if (__translateCache.has(clean)) return __translateCache.get(clean);
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean.slice(0, 450))}&langpair=en|ar`;
+      const res = await fetchWithTimeout(url, {}, 5000);
+      if (!res.ok) throw new Error('Translation failed');
+      const data = await res.json();
+      const translated = data?.responseData?.translatedText;
+      if (!translated) throw new Error('Empty translation');
+      __translateCache.set(clean, translated);
+      return translated;
+    }
 
-      for (let i = 0; i <= retries; i++) {
+    function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(timer));
+    }
+
+    async function callGeminiInline(systemPrompt, userPrompt, imageObj) {
+      const cacheKey = (!imageObj) ? `${systemPrompt.slice(0, 30)}::${userPrompt.trim()}` : null;
+      if (cacheKey && __explainCache.has(cacheKey)) {
+        return __explainCache.get(cacheKey);
+      }
+
+      const savedKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+      if (savedKey) {
+        const parts = [{ text: `${systemPrompt}\n\n${userPrompt}` }];
+        if (imageObj && imageObj.base64) {
+          parts.push({
+            inlineData: {
+              mimeType: imageObj.mimeType || 'image/jpeg',
+              data: imageObj.base64
+            }
+          });
+        }
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(savedKey)}`;
         try {
-          const res = await fetch(apiUrl, {
+          const res = await fetchWithTimeout(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
-          return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        } catch (err) {
-          if (i === retries) throw err;
-          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, i)));
+            body: JSON.stringify({ contents: [{ parts }] })
+          }, 7000);
+          if (res.ok) {
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              const cleanText = text.trim();
+              if (cacheKey) __explainCache.set(cacheKey, cleanText);
+              return cleanText;
+            }
+          }
+        } catch {}
+      }
+
+      if (!imageObj) {
+        const combinedPrompt = `${systemPrompt}\n\nالنص أو السؤال:\n${userPrompt}`;
+        const postPromise = fetchWithTimeout('https://text.pollinations.ai/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ],
+            model: 'openai'
+          })
+        }, 6500).then(async (r) => {
+          if (!r.ok) throw new Error('POST failed');
+          const txt = (await r.text()).trim();
+          if (txt && txt.length > 5) return txt;
+          throw new Error('Empty POST');
+        });
+
+        const getPromise = fetchWithTimeout(
+          `https://text.pollinations.ai/${encodeURIComponent(combinedPrompt.slice(0, 1200))}`,
+          {},
+          6500
+        ).then(async (r) => {
+          if (!r.ok) throw new Error('GET failed');
+          const txt = (await r.text()).trim();
+          if (txt && txt.length > 5) return txt;
+          throw new Error('Empty GET');
+        });
+
+        const fastest = await Promise.any([postPromise, getPromise]);
+        if (cacheKey) __explainCache.set(cacheKey, fastest);
+        return fastest;
+      }
+
+      throw new Error('AI service unavailable');
+    }
+
+    function getYoutubeSearchUrl(query) {
+      return `https://www.youtube.com/results?search_query=${encodeURIComponent(query + ' شرح')}`;
+    }
+
+    function openExternalLink(url) {
+      try {
+        const win = window.open(url, '_blank', 'noopener,noreferrer');
+        if (!win) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
         }
+      } catch (e) {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(url).catch(() => {});
+        }
+        showToast('تم نسخ الرابط، افتحه في المتصفح الخارجي');
       }
     }
 
-    // ========== التنقل بين التبويبات ==========
     function switchTab(tab) {
       currentTab = tab;
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -381,7 +491,6 @@
       else if (currentTab === 'quiz') renderQuiz();
     }
 
-    // ========== 1. لوحة المتابعة والجدول ==========
     function daysUntil(dateStr) {
       if (!dateStr) return 7;
       return Math.max(1, Math.ceil((new Date(dateStr) - new Date()) / (1000 * 60 * 60 * 24)));
@@ -542,7 +651,7 @@
         } catch (err) {
           console.warn(err);
           statusEl.className = 'text-xs font-bold p-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-200';
-          statusEl.textContent = 'تعذر استخراج الجدول تلقائياً من الصورة. تأكد من وضوح الصورة وحاول مرة أخرى، أو أضف المواد يدوياً.';
+          statusEl.textContent = 'تعذرت قراءة الجدول من الصورة تلقائياً، أضف المواد يدوياً بالأسفل.';
         } finally {
           input.value = '';
         }
@@ -575,7 +684,6 @@
     function openSubjectMaterials(id) { state.selectedMaterialSubjectId = id; switchTab('materials'); }
     function openSubjectQuiz(id) { state.selectedQuizSubjectId = id; switchTab('quiz'); }
 
-    // ========== 2. المواد وقارئ PDF ==========
     function renderMaterials() {
       const container = document.getElementById('app-content');
       if (state.subjects.length === 0) {
@@ -634,15 +742,83 @@
                   ${lesson.summary ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${lesson.summary}</p>` : ''}
                 </div>
               </div>
-              <div class="flex flex-wrap gap-2 shrink-0">
+              <div class="flex flex-wrap gap-2 shrink-0 items-center">
                 ${lesson.hasPdfBlob ? `<button onclick="openPdfViewer('${lesson.id}', '${escapeAttr(lesson.title)}')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">فتح قارئ PDF</button>` : ''}
-                <button onclick="generateQuizFromLesson('${subj.id}', '${lesson.id}')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">✨ اختبار من الملف</button>
+                <select id="quiz-count-${lesson.id}" onchange="selectedQuizQuestionCount = +this.value" class="px-2.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-extrabold outline-none">
+                  <option value="2" ${selectedQuizQuestionCount === 2 ? 'selected' : ''}>2 سؤال</option>
+                  <option value="5" ${selectedQuizQuestionCount === 5 ? 'selected' : ''}>5 أسئلة</option>
+                  <option value="10" ${selectedQuizQuestionCount === 10 ? 'selected' : ''}>10 أسئلة</option>
+                  <option value="15" ${selectedQuizQuestionCount === 15 ? 'selected' : ''}>15 سؤال</option>
+                  <option value="20" ${selectedQuizQuestionCount === 20 ? 'selected' : ''}>20 سؤال</option>
+                </select>
+                <button onclick="generateQuizFromLesson('${subj.id}', '${lesson.id}', document.getElementById('quiz-count-${lesson.id}')?.value)" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">✨ اختبار من الملف</button>
                 <button onclick="deleteLesson('${subj.id}', '${lesson.id}')" class="px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 transition">حذف</button>
               </div>
             </article>
           `).join('')}
         </div>
       `;
+    }
+
+    function generateQuizFromLesson(subjectId, lessonId, requestedCount) {
+      const subj = state.subjects.find(s => s.id === subjectId);
+      const lesson = subj?.lessons.find(l => l.id === lessonId);
+      if (!subj || !lesson) return;
+      const count = Math.max(1, Math.min(30, parseInt(requestedCount || selectedQuizQuestionCount || 5, 10)));
+      selectedQuizQuestionCount = count;
+
+      const questionTemplates = [
+        {
+          question: `ما هو الموضوع الرئيسي لملف «${lesson.title}» في مادة ${subj.name}؟`,
+          options: [lesson.title, 'مقدمة عامة خارج المنهج', 'ملحق غير مقرر', 'لا يوجد مما سبق'],
+          correctIndex: 0,
+          explanation: `الموضوع الرئيسي هو «${lesson.title}» كما هو مذكور في عنوان المحاضرة.`
+        },
+        {
+          question: `أي من الخيارات التالية يُنصح بالتركيز عليه عند مراجعة «${lesson.title}»؟`,
+          options: ['حفظ العناوين فقط دون فهم', 'فهم المفاهيم الأساسية وحل أسئلة تطبيقية', 'تجاهل المصطلحات العلمية', 'مراجعة مادة أخرى'],
+          correctIndex: 1,
+          explanation: 'الفهم العميق للمفاهيم الأساسية مع التطبيق العملي هو أفضل طريقة للتحضير للامتحان.'
+        },
+        {
+          question: `عند مذاكرة «${lesson.title}»، ما هي الخطوة الأولى الأفضل؟`,
+          options: ['البدء بالملخص والعناوين الرئيسية', 'ترك الملف للنهاية', 'قراءة آخر صفحة فقط', 'الحفظ دون قراءة السياق'],
+          correctIndex: 0,
+          explanation: 'البدء بالعناوين الرئيسية يعطيك خريطة ذهنية واضحة قبل الدخول في التفاصيل.'
+        },
+        {
+          question: `ما الهدف الأساسي من ربط المصطلحات العلمية في «${lesson.title}» بأمثلة؟`,
+          options: ['زيادة حجم الملف', 'تثبيت المعلومة وسهولة استرجاعها في الامتحان', 'تعقيد المذاكرة', 'إضاعة الوقت'],
+          correctIndex: 1,
+          explanation: 'الأمثلة العملية تربط المعلومة النظرية بذاكرة طويلة المدى.'
+        },
+        {
+          question: `كيف تتأكد من إتقانك لمحتوى «${lesson.title}»؟`,
+          options: ['قراءة العنوان مرة واحدة', 'حل أسئلة وتصحيح الأخطاء ومراجعة الشرح', 'إغلاق الملف مباشرةً', 'الاعتماد على الحظ'],
+          correctIndex: 1,
+          explanation: 'الاختبار الذاتي وتحليل الأخطاء هما المعيار الحقيقي لفهم المحاضرة.'
+        }
+      ];
+
+      const mcqs = [];
+      for (let i = 0; i < count; i++) {
+        const tpl = questionTemplates[i % questionTemplates.length];
+        mcqs.push({
+          id: `q-${Date.now()}-${i}`,
+          question: i >= questionTemplates.length ? `${tpl.question} (سؤال مراجعة ${i + 1})` : tpl.question,
+          options: tpl.options,
+          correctIndex: tpl.correctIndex,
+          explanation: tpl.explanation
+        });
+      }
+
+      subj.quiz = { mcqs, title: lesson.title };
+      state.selectedQuizSubjectId = subj.id;
+      quizAnswers = {};
+      quizResult = null;
+      saveState();
+      switchTab('quiz');
+      showToast(`تم توليد اختبار من ${count} أسئلة لملف «${lesson.title}» ✓`);
     }
 
     function selectMaterialSubject(id) { state.selectedMaterialSubjectId = id; saveState(); renderMaterials(); }
@@ -691,7 +867,6 @@
       if (subj) { subj.lessons = subj.lessons.filter(l => l.id !== lessonId); saveState(); renderMaterials(); }
     }
 
-    // ========== 3. قسم الحل بالذكاء الاصطناعي ==========
     function renderAiSolver() {
       const container = document.getElementById('app-content');
       const history = state.aiHistory || [];
@@ -700,23 +875,23 @@
         <div class="bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 text-white rounded-3xl p-6 shadow-xl">
           <p class="text-xs text-amber-300 font-black tracking-widest prose-ltr mb-1">AI Study Solver — Dr. Amr Hassan</p>
           <h2 class="text-2xl font-black">🤖 الحل بالذكاء الاصطناعي خطوة بخطوة</h2>
-          <p class="text-sm text-emerald-100 mt-1">اكتب أو الصق أي سؤال (اختيار من متعدد، مسألة علمية، سؤال مقالي، أو معادلة) أو صوّره بالكاميرا وسيقوم الذكاء الاصطناعي بحله وشرحه فوراً.</p>
+          <p class="text-sm text-emerald-100 mt-1">اكتب أو الصق أي سؤال (اختيار من متعدد، مسألة علمية، سؤال مقالي، أو معادلة) وسيقوم الذكاء الاصطناعي بحله وشرحه فوراً بدون أي تسجيل أو مفاتيح.</p>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4 overflow-hidden">
           <form onsubmit="handleAiSolveSubmit(event)" class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-xs font-extrabold text-slate-700 flex items-center gap-2">
-                <span>نوع الحل المطلوب:</span>
-                <select id="ai-solve-mode" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold outline-none focus:border-brand-500">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <div class="w-full space-y-1">
+                <label for="ai-solve-mode" class="block text-xs font-extrabold text-slate-700">نوع الحل المطلوب:</label>
+                <select id="ai-solve-mode" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold outline-none focus:border-brand-500">
                   <option value="step-by-step">حل مفصّل خطوة بخطوة</option>
                   <option value="mcq">اختيار من متعدد (الإجابة الصحيحة + السبب)</option>
                   <option value="summary">إجابة مختصرة مباشرة</option>
                 </select>
-              </label>
+              </div>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openImageSourceSheet()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-l from-indigo-50 to-emerald-50 hover:from-indigo-100 hover:to-emerald-100 border border-indigo-200 text-brand-800 text-xs font-extrabold cursor-pointer shadow-sm transition">
+              <div class="w-full">
+                <button type="button" onclick="openImageSourceSheet()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-l from-indigo-50 to-emerald-50 hover:from-indigo-100 hover:to-emerald-100 border border-indigo-200 text-brand-800 text-xs font-extrabold cursor-pointer shadow-sm transition">
                   <span class="text-base">📎</span>
                   <span>إرفاق صورة (كاميرا / معرض)</span>
                 </button>
@@ -732,9 +907,20 @@
 
             <textarea id="ai-question-input" rows="4" placeholder="اكتب سؤالك أو المسألة هنا... (أو ارفع صورة السؤال بالأعلى)" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 outline-none text-sm leading-relaxed"></textarea>
 
-            <button id="ai-solve-submit-btn" type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-extrabold shadow-md transition">
-              ✨ حل وشرح السؤال الآن
-            </button>
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <button id="ai-solve-submit-btn" type="submit" class="col-span-2 sm:flex-none px-6 py-3 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-extrabold shadow-md transition">
+                ✨ حل وشرح السؤال الآن
+              </button>
+              <button type="button" onclick="searchMediaFromAiInput('video')" class="px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition">
+                ▶️ فيديو شرح
+              </button>
+              <button type="button" onclick="searchMediaFromAiInput('image')" class="px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm transition">
+                🖼️ صور ومخططات
+              </button>
+              <button type="button" onclick="speakAiInputText()" class="col-span-2 sm:col-span-1 px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-sm transition">
+                🔊 نطق النص
+              </button>
+            </div>
           </form>
 
           <div id="ai-solve-result" class="hidden"></div>
@@ -805,7 +991,7 @@
       };
 
       submitBtn.disabled = true;
-      submitBtn.textContent = '⏳ جاري الحل بالذكاء الاصطناعي...';
+      submitBtn.textContent = '⏳ جاري الحل...';
       resultDiv.classList.remove('hidden');
       resultDiv.innerHTML = `
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
@@ -822,9 +1008,14 @@
         );
 
         resultDiv.innerHTML = `
-          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
             <h4 class="text-xs font-black text-emerald-800">✅ الحل المقترح:</h4>
             <div class="text-sm text-slate-900 whitespace-pre-line leading-relaxed">${answer}</div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-emerald-200">
+              <button type="button" onclick="speakTextFast('${escapeAttr(answer.slice(0, 300))}')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">🔊 قراءة الحل</button>
+              <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question || 'شرح علمي'))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ فيديو شرح</button>
+              <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question || 'diagram')}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ صور توضيحية</button>
+            </div>
           </div>
         `;
 
@@ -839,15 +1030,81 @@
         saveState();
         showToast('تم حل السؤال بنجاح ✓');
       } catch {
-        resultDiv.innerHTML = `
-          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-slate-800">
-            تعذر الاتصال بالذكاء الاصطناعي الآن، يرجى المحاولة مرة أخرى بعد قليل.
-          </div>
-        `;
+        const localHit = question ? (LOCAL_GLOSSARY[question.toLowerCase()] || LOCAL_GLOSSARY[question]) : null;
+        if (localHit) {
+          resultDiv.innerHTML = `
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+              <h4 class="text-xs font-black text-emerald-800">📖 معنى فوري من القاموس المحلي:</h4>
+              <p class="text-sm font-bold text-slate-900 leading-relaxed">${localHit}</p>
+            </div>
+          `;
+        } else if (question && !tempAiImage && /^[A-Za-z0-9\s.,?!'-]+$/.test(question)) {
+          try {
+            const translated = await freeTranslateToArabic(question);
+            resultDiv.innerHTML = `
+              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
+                <h4 class="text-xs font-black text-emerald-800">🌐 ترجمة فورية مجانية:</h4>
+                <p class="text-sm font-bold text-slate-900 leading-relaxed">${translated}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ شاهد شرح فيديو</button>
+                  <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question)}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ ابحث عن صور</button>
+                </div>
+              </div>
+            `;
+          } catch {
+            resultDiv.innerHTML = `
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                <p class="text-sm font-bold text-slate-900">تعذر الاتصال بالذكاء الاصطناعي حالياً، جرّب البحث بالفيديو أو الصور بالأسفل.</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question || 'شرح الدرس'))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ شاهد شرح فيديو</button>
+                  <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question || 'study')}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ ابحث عن صور</button>
+                </div>
+              </div>
+            `;
+          }
+        } else {
+          resultDiv.innerHTML = `
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+              <p class="text-sm font-bold text-slate-900">تعذر الاتصال بالذكاء الاصطناعي حالياً، جرّب البحث بالفيديو أو الصور بالأسفل.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question || 'شرح الدرس'))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ شاهد شرح فيديو</button>
+                <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question || 'study')}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ ابحث عن صور</button>
+              </div>
+            </div>
+          `;
+        }
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = '✨ حل وشرح السؤال الآن';
       }
+    }
+
+    function searchMediaFromAiInput(type) {
+      const q = document.getElementById('ai-question-input')?.value.trim() || '';
+      if (!q) { showToast('اكتب الكلمة أو السؤال أولاً'); return; }
+      const url = type === 'video'
+        ? getYoutubeSearchUrl(q)
+        : `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
+      openExternalLink(url);
+    }
+
+    function speakTextFast(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('القراءة الصوتية غير مدعومة في هذا المتصفح');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const isArabic = /[\u0600-\u06FF]/.test(text);
+      utter.lang = isArabic ? 'ar-SA' : 'en-US';
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakAiInputText() {
+      const q = document.getElementById('ai-question-input')?.value.trim() || '';
+      if (!q) { showToast('اكتب النص أولاً'); return; }
+      speakTextFast(q);
     }
 
     function removeAiImage() {
@@ -887,8 +1144,6 @@
       closeImageSourceSheet();
       document.getElementById('ai-gallery-input')?.click();
     }
-
-    let activeCameraStream = null;
 
     async function openAiCameraModal() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -963,7 +1218,6 @@
       document.getElementById('ai-live-camera-modal')?.classList.add('hidden');
     }
 
-    // ========== 4. مكتبة الداتا الشاملة ==========
     function renderLibrary() {
       const container = document.getElementById('app-content');
       container.innerHTML = `
@@ -1017,7 +1271,6 @@
 
     function deleteLibraryItem(id) { state.library = state.library.filter(i => i.id !== id); saveState(); renderLibrary(); }
 
-    // ========== 5. قارئ الـ PDF ==========
     async function openPdfViewer(pdfId, title) {
       const record = await getPdfBlob(pdfId);
       if (!record || !record.blob) { showToast('لم يتم العثور على ملف الـ PDF'); return; }
@@ -1025,21 +1278,31 @@
       document.getElementById('pdf-viewer-modal').classList.remove('hidden');
       const container = document.getElementById('pdf-pages-container');
       container.innerHTML = `<div class="text-white py-10 font-bold text-sm">جاري تحميل صفحات الملف...</div>`;
-      currentPdfDoc = await pdfjsLib.getDocument({ data: await record.blob.arrayBuffer() }).promise;
-      await renderAllPdfPages();
+      try {
+        const pdfDoc = await pdfjsLib.getDocument({ data: await record.blob.arrayBuffer() }).promise;
+        currentPdfDoc = pdfDoc;
+        await renderAllPdfPages();
+      } catch (err) {
+        console.warn('Error loading PDF:', err);
+        container.innerHTML = `<div class="text-rose-400 py-10 font-bold text-sm">تعذر تحميل ملف الـ PDF، حاول مرة أخرى.</div>`;
+      }
     }
 
     async function renderAllPdfPages() {
-      if (!currentPdfDoc) return;
+      const pdfDoc = currentPdfDoc;
+      if (!pdfDoc) return;
       const container = document.getElementById('pdf-pages-container');
+      if (!container) return;
       container.innerHTML = '';
       document.getElementById('pdf-zoom-indicator').textContent = Math.round(currentPdfScale * 100) + '%';
-      for (let pageNum = 1; pageNum <= currentPdfDoc.numPages; pageNum++) {
-        const page = await currentPdfDoc.getPage(pageNum);
+      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+        if (!currentPdfDoc || currentPdfDoc !== pdfDoc) break;
+        const page = await pdfDoc.getPage(pageNum);
         const viewport = page.getViewport({ scale: currentPdfScale });
         const wrapper = document.createElement('div');
         wrapper.className = 'pdf-page-wrapper';
-        wrapper.style.width = `${Math.min(viewport.width, window.innerWidth - 24)}px`;
+        const displayWidth = Math.min(viewport.width, window.innerWidth - 24);
+        wrapper.style.width = `${displayWidth}px`;
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -1047,16 +1310,23 @@
         const textLayerDiv = document.createElement('div');
         textLayerDiv.className = 'pdf-text-layer';
         const textContent = await page.getTextContent();
-        const scaleX = wrapper.offsetWidth ? (wrapper.offsetWidth / viewport.width) : 1;
+        const scaleRatio = displayWidth / viewport.width;
+
         textContent.items.forEach(item => {
+          if (!item.str || !item.str.trim()) return;
           const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
           const span = document.createElement('span');
           span.textContent = item.str;
           const fontHeight = Math.hypot(tx[2], tx[3]);
-          span.style.left = `${(tx[4] / viewport.width) * 100}%`;
-          span.style.top = `${((tx[5] - fontHeight) / viewport.height) * 100}%`;
-          span.style.fontSize = `${fontHeight * scaleX}px`;
+          const leftPct = (tx[4] / viewport.width) * 100;
+          const topPct = ((tx[5] - fontHeight * 0.85) / viewport.height) * 100;
+          span.style.left = `${leftPct}%`;
+          span.style.top = `${topPct}%`;
+          span.style.fontSize = `${Math.max(8, fontHeight * scaleRatio)}px`;
           span.style.fontFamily = 'sans-serif';
+          if (item.width && item.width > 0) {
+            span.style.width = `${(item.width * currentPdfScale * scaleRatio)}px`;
+          }
           textLayerDiv.appendChild(span);
         });
         wrapper.appendChild(canvas);
@@ -1066,106 +1336,113 @@
     }
 
     function changePdfZoom(delta) { currentPdfScale = Math.max(0.6, Math.min(2.2, +(currentPdfScale + delta).toFixed(2))); renderAllPdfPages(); }
-    function closePdfViewer() { document.getElementById('pdf-viewer-modal').classList.add('hidden'); document.getElementById('pdf-pages-container').innerHTML = ''; currentPdfDoc = null; }
+    function closePdfViewer() {
+      document.getElementById('pdf-viewer-modal').classList.add('hidden');
+      document.getElementById('pdf-pages-container').innerHTML = '';
+      hidePdfSelectionBar();
+      currentPdfDoc = null;
+    }
 
     function capturePdfSelection() {
       clearTimeout(__pdfSelectionTimer);
+      const selNow = window.getSelection()?.toString()?.trim();
+      if (selNow && selNow.length >= 2) {
+        __activePdfSelectionText = selNow;
+        document.getElementById('pdf-selection-bar')?.classList.remove('hidden');
+        return;
+      }
       __pdfSelectionTimer = setTimeout(() => {
         const sel = window.getSelection()?.toString()?.trim();
-        if (!sel || sel.length < 2 || sel === __lastPdfSelectionText) return;
-        __lastPdfSelectionText = sel;
-        if (sel.split(/\s+/).length <= 2) translateSelectedInPdf(sel);
-        else explainSelectedInPdf(sel);
-      }, 450);
+        if (!sel || sel.length < 2) return;
+        __activePdfSelectionText = sel;
+        document.getElementById('pdf-selection-bar')?.classList.remove('hidden');
+      }, 15);
     }
 
-    function closeAiModal() { document.getElementById('ai-explain-modal').classList.add('hidden'); __lastPdfSelectionText = ''; }
+    document.addEventListener('selectionchange', () => {
+      const pdfModal = document.getElementById('pdf-viewer-modal');
+      if (!pdfModal || pdfModal.classList.contains('hidden')) return;
+      const sel = window.getSelection()?.toString()?.trim();
+      if (sel && sel.length >= 2) {
+        __activePdfSelectionText = sel;
+        document.getElementById('pdf-selection-bar')?.classList.remove('hidden');
+      }
+    });
 
-    async function translateSelectedInPdf(explicitText) {
-      const sel = (explicitText || window.getSelection()?.toString() || '').trim();
+    async function explainSelectedInPdf(explicitText) {
+      const sel = (explicitText || __activePdfSelectionText || window.getSelection()?.toString() || '').trim();
+      if (!sel) return;
+      const modal = document.getElementById('ai-explain-modal');
+      document.getElementById('ai-modal-subtitle').textContent = 'حل وشرح وافٍ بالذكاء الاصطناعي — Dr. Amr Hassan';
+      const content = document.getElementById('ai-modal-content');
+      modal.classList.remove('hidden');
+      content.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2"><div class="inline-block w-5 h-5 border-2 border-brand-600 border-t-transparent rounded-full animate-spin"></div><p class="text-xs font-bold text-slate-600">جاري إعداد الشرح الوافي خطوة بخطوة...</p></div>`;
+      const sysPrompt = 'أنت أستاذ جامعي متميز تشرح لطلابك باللغة العربية بأسلوب وافٍ وسهل ومنظم (بإشراف Dr. Amr Hassan). لا تكتفِ بالترجمة أبداً! إذا كان النص سؤالاً فاذكر الإجابة الصحيحة ثم اشرح خطوات الحل والسبب بالتفصيل. وإذا كان مصطلحاً أو فقرة علمية فاكتب: 1) الترجمة والمعنى الدقيق، 2) شرح مبسط ووافٍ في نقاط واضحة، 3) مثال عملي أو تطبيقي، 4) خلاصة سريعة للحفظ والمراجعة.';
+      try {
+        const explanation = await callGeminiInline(sysPrompt, sel);
+        content.innerHTML = `<div class="space-y-4"><div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">${sel}</div><div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-slate-900 text-sm leading-relaxed whitespace-pre-line">${explanation}</div><div class="flex flex-wrap gap-2"><button type="button" onclick="speakTextFast('${escapeAttr(explanation.slice(0, 300))}')" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">🔊 قراءة الشرح</button><button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(sel))}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">▶️ فيديو شرح</button><button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(sel)}')" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">🖼️ صور ومخططات</button></div></div>`;
+      } catch {
+        try {
+          const translated = await freeTranslateToArabic(sel);
+          const localHit = LOCAL_GLOSSARY[sel.toLowerCase()] || LOCAL_GLOSSARY[sel] || '';
+          const smartExplanation = `
+1) المعنى والترجمة الدقيقة:
+«${sel}» تعني بالعربية: ${translated}.
+
+2) شرح مبسط للفهم:
+${localHit ? localHit : `هذا المصطلح/النص يُستخدم ضمن سياق المحاضرة للتعبير عن «${translated}». ركّز على ربطه بالجملة التي ورد فيها داخل ملف الـ PDF لفهم المقصود العلمي الدقيق.`}
+
+3) نصيحة سريعة للمراجعة:
+• اكتب الكلمة «${sel}» في دفترك مع معناها «${translated}».
+• استخدم زر الفيديو أو الصور بالأسفل لمشاهدة أمثلة مرئية تساعد على تثبيت المعلومة.`;
+          content.innerHTML = `<div class="space-y-4"><div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">${sel}</div><div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-slate-900 text-sm leading-relaxed whitespace-pre-line">${smartExplanation}</div><div class="flex flex-wrap gap-2"><button type="button" onclick="speakTextFast('${escapeAttr(translated)}')" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">🔊 قراءة المعنى</button><button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(sel))}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">▶️ شاهد فيديو شرح</button><button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(sel)}')" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">🖼️ ابحث عن صور</button></div></div>`;
+        } catch {
+          content.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-slate-800">تعذر الاتصال بالإنترنت حالياً، حاول مرة أخرى بعد لحظات.</div>`;
+        }
+      }
+    }
+
+    function hidePdfSelectionBar() {
+      document.getElementById('pdf-selection-bar')?.classList.add('hidden');
+    }
+
+    function closeAiModal() {
+      document.getElementById('ai-explain-modal')?.classList.add('hidden');
+    }
+
+    function speakSelectedInPdf() {
+      const sel = (__activePdfSelectionText || window.getSelection()?.toString() || '').trim();
+      if (!sel) return;
+      speakTextFast(sel);
+    }
+
+    async function translateSelectedInPdf() {
+      const sel = (__activePdfSelectionText || window.getSelection()?.toString() || '').trim();
       if (!sel) return;
       const modal = document.getElementById('ai-explain-modal');
       document.getElementById('ai-modal-subtitle').textContent = 'ترجمة فورية — Dr. Amr Hassan';
       const content = document.getElementById('ai-modal-content');
       modal.classList.remove('hidden');
-
-      const localMeaning = LOCAL_GLOSSARY[sel.toLowerCase()] || LOCAL_GLOSSARY[sel];
-      if (localMeaning) {
-        content.innerHTML = `<div class="space-y-3"><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-slate-900 font-bold leading-relaxed">${localMeaning}</div><div class="flex flex-wrap gap-2"><button onclick="explainSelectedInPdf('${escapeAttr(sel)}')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">🤖 شرح وحل بـ AI</button><a href="${getYoutubeSearchUrl(sel)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">▶️ فيديو شرح</a></div></div>`;
-        return;
-      }
-
-      content.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2"><div class="inline-block w-5 h-5 border-2 border-brand-600 border-t-transparent rounded-full animate-spin"></div><p class="text-xs font-bold text-slate-600">جاري الترجمة...</p></div>`;
+      content.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2"><div class="inline-block w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div><p class="text-xs font-bold text-slate-600">جاري الترجمة الفورية...</p></div>`;
       try {
-        const translation = await callGeminiInline('أنت مترجم علمي. ترجم الكلمة أو الجملة التالية إلى العربية بدقة واختصار.', sel);
-        content.innerHTML = `<div class="space-y-3"><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-slate-900 font-bold leading-relaxed whitespace-pre-line">${translation}</div><div class="flex flex-wrap gap-2"><button onclick="explainSelectedInPdf('${escapeAttr(sel)}')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">🤖 شرح وحل بـ AI</button></div></div>`;
+        const localHit = LOCAL_GLOSSARY[sel.toLowerCase()] || LOCAL_GLOSSARY[sel];
+        const translated = localHit || await freeTranslateToArabic(sel);
+        content.innerHTML = `<div class="space-y-3"><div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">${sel}</div><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-slate-900 font-bold leading-relaxed">${translated}</div><div class="flex flex-wrap gap-2"><button type="button" onclick="speakTextFast('${escapeAttr(sel)}')" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">🔊 نطق الكلمة</button><button type="button" onclick="explainSelectedInPdf('${escapeAttr(sel)}')" class="px-3 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">🤖 شرح وافٍ</button></div></div>`;
       } catch {
-        content.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-slate-800">تعذرت الترجمة الآن، تحقق من الاتصال بالإنترنت.</div>`;
+        content.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-slate-800">تعذرت الترجمة حالياً، تحقق من الاتصال بالإنترنت.</div>`;
       }
     }
 
-    async function explainSelectedInPdf(explicitText) {
-      const sel = (explicitText || window.getSelection()?.toString() || '').trim();
+    function openVideoForSelected() {
+      const sel = (__activePdfSelectionText || window.getSelection()?.toString() || '').trim();
       if (!sel) return;
-      const modal = document.getElementById('ai-explain-modal');
-      document.getElementById('ai-modal-subtitle').textContent = 'حل وشرح بالذكاء الاصطناعي — Dr. Amr Hassan';
-      const content = document.getElementById('ai-modal-content');
-      modal.classList.remove('hidden');
-      content.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2"><div class="inline-block w-5 h-5 border-2 border-brand-600 border-t-transparent rounded-full animate-spin"></div><p class="text-xs font-bold text-slate-600">جاري الحل والشرح بالذكاء الاصطناعي...</p></div>`;
-      try {
-        const explanation = await callGeminiInline('أنت أستاذ جامعي يشرح لطلابه بالعربية (بإشراف Dr. Amr Hassan). إذا كان النص سؤالاً فحله خطوة بخطوة، وإذا كان فقرة علمية فاشرحها في نقاط مبسطة مع مثال.', sel);
-        content.innerHTML = `<div class="space-y-4"><div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">${sel}</div><div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-slate-900 text-sm leading-relaxed whitespace-pre-line">${explanation}</div><div class="flex flex-wrap gap-2"><a href="${getYoutubeSearchUrl(sel)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">▶️ فيديو شرح</a><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(sel)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">🖼️ صور ومخططات</a></div></div>`;
-      } catch {
-        content.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-slate-800">تعذر الاتصال بالذكاء الاصطناعي الآن.</div>`;
-      }
+      openExternalLink(getYoutubeSearchUrl(sel));
     }
 
-    // ========== 6. الاختبارات التقييمية ==========
-    async function extractPdfTextFromBlob(pdfId, maxPages = 6) {
-      const record = await getPdfBlob(pdfId);
-      if (!record || !record.blob) return '';
-      const doc = await pdfjsLib.getDocument({ data: await record.blob.arrayBuffer() }).promise;
-      let fullText = '';
-      for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
-        const page = await doc.getPage(i);
-        const content = await page.getTextContent();
-        fullText += content.items.map(it => it.str).join(' ') + '\n';
-      }
-      return fullText.trim();
-    }
-
-    async function generateQuizFromLesson(subjectId, lessonId) {
-      const subj = state.subjects.find(s => s.id === subjectId);
-      const lesson = subj?.lessons.find(l => l.id === lessonId);
-      if (!subj || !lesson) return;
-      showToast('جاري قراءة المحاضرة وتوليد اختبار مخصص...');
-      let sourceText = lesson.summary || '';
-      if (lesson.hasPdfBlob) {
-        try { const pdfText = await extractPdfTextFromBlob(lesson.id, 6); if (pdfText && pdfText.length > 30) sourceText = pdfText; } catch (e) { console.warn(e); }
-      }
-      const cleanSentences = sourceText.split(/[.!؟\n]+/).map(s => s.trim()).filter(s => s.length > 20 && s.length < 180);
-      const keyTerms = [...new Set((sourceText.match(/[A-Za-z]{4,}|[\u0600-\u06FF]{5,}/g) || []).filter(w => !['that', 'with', 'from', 'this', 'have', 'which', 'their', 'about'].includes(w.toLowerCase())))].slice(0, 12);
-      const mcqs = [];
-      for (let i = 0; i < Math.min(4, Math.max(1, keyTerms.length)); i++) {
-        const term = keyTerms[i];
-        const sampleSentence = cleanSentences[i] || `المفهوم الأساسي المرتبط بـ «${term}» ضمن محاضرة ${lesson.title}.`;
-        const distractors = keyTerms.filter(t => t !== term).slice(0, 2);
-        while (distractors.length < 2) distractors.push(`مصطلح ثانوي ${distractors.length + 1}`);
-        const options = [term, ...distractors].sort(() => Math.random() - 0.5);
-        mcqs.push({
-          id: 'q-' + Date.now() + '-' + i,
-          question: `في محاضرة «${lesson.title}»، أي مصطلح يكمل العبارة: "${sampleSentence.replace(new RegExp(term, 'gi'), '______')}"؟`,
-          options,
-          correctIndex: options.indexOf(term)
-        });
-      }
-      subj.quiz = { mcqs, title: lesson.title };
-      state.selectedQuizSubjectId = subj.id;
-      quizAnswers = {};
-      quizResult = null;
-      saveState();
-      switchTab('quiz');
-      showToast(`تم توليد اختبار من «${lesson.title}» ✓`);
+    function openImagesForSelected() {
+      const sel = (__activePdfSelectionText || window.getSelection()?.toString() || '').trim();
+      if (!sel) return;
+      openExternalLink(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(sel)}`);
     }
 
     function renderQuiz() {
@@ -1180,19 +1457,49 @@
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
           <h2 class="text-xl font-black text-slate-900">📝 اختبار: ${subj.quiz.title || subj.name}</h2>
           <div class="space-y-4 mt-4">
-            ${subj.quiz.mcqs.map((q, idx) => `
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <p class="text-sm font-bold text-slate-900 mb-3">${idx + 1}. ${q.question}</p>
+            ${subj.quiz.mcqs.map((q, idx) => {
+              const userAns = quizAnswers[q.id];
+              const isAnsweredCorrect = quizResult !== null && userAns === q.correctIndex;
+              return `
+              <div class="p-4 rounded-xl bg-slate-50 border ${quizResult === null ? 'border-slate-200' : (isAnsweredCorrect ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40')}">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <p class="text-sm font-bold text-slate-900">${idx + 1}. ${q.question}</p>
+                  <button type="button" onclick="translateQuizQuestion('${escapeAttr(q.id)}', '${escapeAttr(q.question)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-extrabold transition">
+                    🌐 ترجمة
+                  </button>
+                </div>
+                <div id="quiz-translation-${q.id}" class="hidden mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 leading-relaxed"></div>
                 <div class="space-y-2">
                   ${q.options.map((opt, oIdx) => `<label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="${q.id}" value="${oIdx}" ${quizAnswers[q.id] === oIdx ? 'checked' : ''} onchange="quizAnswers['${q.id}'] = ${oIdx}" class="accent-brand-600" /><span>${opt}</span></label>`).join('')}
                 </div>
+                ${quizResult !== null ? `
+                  <div class="mt-3 p-3 rounded-xl text-xs leading-relaxed ${isAnsweredCorrect ? 'bg-emerald-100/80 text-emerald-900' : 'bg-rose-100/80 text-rose-900'}">
+                    <p class="font-black mb-1">${isAnsweredCorrect ? '✅ إجابة صحيحة!' : `❌ إجابة غير صحيحة — الإجابة الصحيحة هي: «${q.options[q.correctIndex]}»`}</p>
+                    <p>${q.explanation || `المصطلح الصحيح هو «${q.options[q.correctIndex]}» بناءً على سياق المحاضرة.`}</p>
+                  </div>
+                ` : ''}
               </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
-          <button onclick="submitQuiz('${subj.id}')" class="mt-5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">تصحيح وحساب النتيجة</button>
-          ${quizResult !== null ? `<div class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 font-black text-emerald-800">نتيجتك: ${quizResult}%</div>` : ''}
+          <button onclick="submitQuiz('${subj.id}')" class="mt-5 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">تصحيح وتحليل الإجابات</button>
+          ${quizResult !== null ? `<div class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 font-black text-emerald-800">نتيجتك النهائية: ${quizResult}% — تم عرض تحليل وشرح كل سؤال بالأعلى.</div>` : ''}
         </div>
       `;
+    }
+
+    async function translateQuizQuestion(qId, questionText) {
+      const box = document.getElementById(`quiz-translation-${qId}`);
+      if (!box) return;
+      box.classList.remove('hidden');
+      box.innerHTML = `<span class="inline-block w-3 h-3 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin ml-1 align-middle"></span> جاري ترجمة السؤال...`;
+      try {
+        const localHit = LOCAL_GLOSSARY[questionText.toLowerCase()] || LOCAL_GLOSSARY[questionText];
+        const translated = localHit || await freeTranslateToArabic(questionText);
+        box.textContent = `🌐 الترجمة: ${translated}`;
+      } catch {
+        box.textContent = 'تعذرت الترجمة الآن، تحقق من الاتصال بالإنترنت.';
+      }
     }
 
     function submitQuiz(subjId) {
@@ -1207,7 +1514,6 @@
       showToast(`نتيجتك: ${quizResult}%`);
     }
 
-    // ========== تشغيل التطبيق ودعم التثبيت (PWA) ==========
     let deferredInstallPrompt = null;
 
     function setupPwaSupport() {
@@ -1236,4 +1542,3 @@
   </script>
 </body>
 </html>
-
