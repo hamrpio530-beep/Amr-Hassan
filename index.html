@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#312e81" />
+  <meta name="description" content="رفيق المذاكرة - Dr. Amr Hassan: تنظيم خطط المذاكرة وجداول الامتحانات، قراءة ملفات PDF، والحل بالذكاء الاصطناعي." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>رفيق المذاكرة - Dr. Amr Hassan</title>
@@ -1216,20 +1217,56 @@
 
     // ========== تشغيل التطبيق ودعم التثبيت (PWA) ==========
     let deferredInstallPrompt = null;
+
+    function createPngIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+
+      const radius = Math.round(size * 0.2);
+      ctx.fillStyle = '#312e81';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, radius);
+      ctx.fill();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(size * 0.5, size * 0.5, size * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.round(size * 0.34)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('A', size * 0.5, size * 0.52);
+
+      return canvas.toDataURL('image/png');
+    }
+
     function setupPwaSupport() {
-      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#312e81"/><text x="50%" y="56%" font-size="96" text-anchor="middle" dominant-baseline="middle">📚</text></svg>`;
-      const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const icon192 = createPngIconDataUrl(192);
+      const icon512 = createPngIconDataUrl(512);
+      const icons = [];
+      if (icon192) icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' });
+      if (icon512) icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+
       const manifest = {
         name: 'رفيق المذاكرة - Dr. Amr Hassan',
         short_name: 'رفيق المذاكرة',
-        start_url: '.',
+        description: 'رفيق المذاكرة - Dr. Amr Hassan: تنظيم خطط المذاكرة وجداول الامتحانات، قراءة ملفات PDF، والحل بالذكاء الاصطناعي.',
+        start_url: './',
+        scope: './',
         display: 'standalone',
         background_color: '#f8fafc',
         theme_color: '#312e81',
         dir: 'rtl',
         lang: 'ar',
-        icons: [{ src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml' }, { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml' }]
+        icons
       };
+      const existingLink = document.querySelector('link[rel="manifest"]');
+      if (existingLink) existingLink.remove();
       const link = document.createElement('link');
       link.rel = 'manifest';
       link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
