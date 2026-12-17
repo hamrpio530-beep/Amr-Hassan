@@ -1,0 +1,6 @@
+{
+  "name": "رفيق المذاكرة - Dr. Amr Hassan",
+  "description": "منصة مذاكرة ذكية وتطبيق ويب متكامل مع قارئ PDF تفاعلي وترجمة وشرح فوري بالذكاء الاصطناعي واختبارات تقييمية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
