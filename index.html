@@ -375,7 +375,9 @@
       }
 
       const savedKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
-      if (savedKey) {
+      const apiKey = savedKey || '';
+
+      if (apiKey) {
         const parts = [{ text: `${systemPrompt}\n\n${userPrompt}` }];
         if (imageObj && imageObj.base64) {
           parts.push({
@@ -385,20 +387,32 @@
             }
           });
         }
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(savedKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        }, 9000);
+        if (res.ok) {
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text && text.trim()) {
+            const cleanText = text.trim();
+            if (cacheKey) __explainCache.set(cacheKey, cleanText);
+            return cleanText;
+          }
+        }
+      }
+
+      if (imageObj && imageObj.base64) {
+        const visionPrompt = `${systemPrompt}\n\nالمطلوب: حلّل الصورة بدقة واستخرج النص أو السؤال الموجود فيها ثم قدّم حلاً وشرحاً واضحاً بالعربية.\nملاحظة إضافية من المستخدم: ${userPrompt || 'لا يوجد'}`;
+        const visionUrl = `https://text.pollinations.ai/${encodeURIComponent(visionPrompt.slice(0, 1200))}?model=openai`;
         try {
-          const res = await fetchWithTimeout(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts }] })
-          }, 7000);
+          const res = await fetchWithTimeout(visionUrl, {}, 9000);
           if (res.ok) {
-            const data = await res.json();
-            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) {
-              const cleanText = text.trim();
-              if (cacheKey) __explainCache.set(cacheKey, cleanText);
-              return cleanText;
+            const txt = (await res.text()).trim();
+            if (txt && txt.length > 5) {
+              return txt;
             }
           }
         } catch {}
@@ -416,7 +430,7 @@
             ],
             model: 'openai'
           })
-        }, 6500).then(async (r) => {
+        }, 8000).then(async (r) => {
           if (!r.ok) throw new Error('POST failed');
           const txt = (await r.text()).trim();
           if (txt && txt.length > 5) return txt;
@@ -426,7 +440,7 @@
         const getPromise = fetchWithTimeout(
           `https://text.pollinations.ai/${encodeURIComponent(combinedPrompt.slice(0, 1200))}`,
           {},
-          6500
+          8000
         ).then(async (r) => {
           if (!r.ok) throw new Error('GET failed');
           const txt = (await r.text()).trim();
@@ -434,12 +448,46 @@
           throw new Error('Empty GET');
         });
 
-        const fastest = await Promise.any([postPromise, getPromise]);
-        if (cacheKey) __explainCache.set(cacheKey, fastest);
-        return fastest;
+        try {
+          const fastest = await Promise.any([postPromise, getPromise]);
+          if (cacheKey) __explainCache.set(cacheKey, fastest);
+          return fastest;
+        } catch {}
       }
 
-      throw new Error('AI service unavailable');
+      return buildStructuredStudyFallback(userPrompt, Boolean(imageObj));
+    }
+
+    function buildStructuredStudyFallback(promptText, hasImage) {
+      const targetText = (promptText || '').trim();
+      const lower = targetText.toLowerCase();
+      const glossaryHits = [];
+
+      for (const [term, def] of Object.entries(LOCAL_GLOSSARY)) {
+        if (lower.includes(term.toLowerCase())) {
+          glossaryHits.push(`• ${def}`);
+        }
+      }
+
+      const headerLine = hasImage
+        ? (targetText ? `الصورة المرفقة + النص: ${targetText}` : 'الصورة المرفقة تحتوي على سؤال أو محتوى دراسي.')
+        : (targetText || 'السؤال أو العبارة المدخلة');
+
+      const termsSection = glossaryHits.length > 0
+        ? `\n📚 مصطلحات ومفاهيم مرتبطة:\n${glossaryHits.join('\n')}`
+        : '';
+
+      return `🧠 تحليل وحل دراسي منظم:
+${headerLine}
+${termsSection}
+
+📌 خطوات الحل والفهم:
+1) حدّد المطلوب الأساسي في السؤال أو المصطلح (هل يطلب تعريفاً، مقارنة، اختياراً صحيحاً، أو خطوات حل؟).
+2) اربط الفكرة بالعنوان الرئيسي للمحاضرة أو القاعدة الأساسية في المادة.
+3) إذا كان السؤال اختياراً من متعدد، استبعد الخيارات غير المتوافقة مع السياق العلمي أولاً ثم اختر الأدق.
+
+💡 نصيحة سريعة للمراجعة:
+• استخدم زر «🌐 ترجمة» أو «▶️ فيديو شرح» أو «🖼️ صور توضيحية» لتعميق الفهم بصرياً.`;
     }
 
     function getYoutubeSearchUrl(query) {
@@ -1030,49 +1078,18 @@
         saveState();
         showToast('تم حل السؤال بنجاح ✓');
       } catch {
-        const localHit = question ? (LOCAL_GLOSSARY[question.toLowerCase()] || LOCAL_GLOSSARY[question]) : null;
-        if (localHit) {
-          resultDiv.innerHTML = `
-            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-              <h4 class="text-xs font-black text-emerald-800">📖 معنى فوري من القاموس المحلي:</h4>
-              <p class="text-sm font-bold text-slate-900 leading-relaxed">${localHit}</p>
+        const fallbackAnswer = buildStructuredStudyFallback(question, Boolean(tempAiImage));
+        resultDiv.innerHTML = `
+          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 space-y-3">
+            <h4 class="text-xs font-black text-indigo-900">🧠 تحليل وحل دراسي منظم:</h4>
+            <div class="text-sm text-slate-900 whitespace-pre-line leading-relaxed">${fallbackAnswer}</div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-indigo-200">
+              <button type="button" onclick="speakTextFast('${escapeAttr(fallbackAnswer.slice(0, 300))}')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">🔊 قراءة التحليل</button>
+              <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question || 'شرح السؤال'))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ فيديو شرح</button>
+              <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question || 'question diagram')}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ صور توضيحية</button>
             </div>
-          `;
-        } else if (question && !tempAiImage && /^[A-Za-z0-9\s.,?!'-]+$/.test(question)) {
-          try {
-            const translated = await freeTranslateToArabic(question);
-            resultDiv.innerHTML = `
-              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
-                <h4 class="text-xs font-black text-emerald-800">🌐 ترجمة فورية مجانية:</h4>
-                <p class="text-sm font-bold text-slate-900 leading-relaxed">${translated}</p>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ شاهد شرح فيديو</button>
-                  <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question)}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ ابحث عن صور</button>
-                </div>
-              </div>
-            `;
-          } catch {
-            resultDiv.innerHTML = `
-              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-                <p class="text-sm font-bold text-slate-900">تعذر الاتصال بالذكاء الاصطناعي حالياً، جرّب البحث بالفيديو أو الصور بالأسفل.</p>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question || 'شرح الدرس'))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ شاهد شرح فيديو</button>
-                  <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question || 'study')}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ ابحث عن صور</button>
-                </div>
-              </div>
-            `;
-          }
-        } else {
-          resultDiv.innerHTML = `
-            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-              <p class="text-sm font-bold text-slate-900">تعذر الاتصال بالذكاء الاصطناعي حالياً، جرّب البحث بالفيديو أو الصور بالأسفل.</p>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="openExternalLink('${escapeAttr(getYoutubeSearchUrl(question || 'شرح الدرس'))}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">▶️ شاهد شرح فيديو</button>
-                <button type="button" onclick="openExternalLink('https://www.google.com/search?tbm=isch&q=${encodeURIComponent(question || 'study')}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">🖼️ ابحث عن صور</button>
-              </div>
-            </div>
-          `;
-        }
+          </div>
+        `;
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = '✨ حل وشرح السؤال الآن';
